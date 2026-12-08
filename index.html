@@ -1,0 +1,1172 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MPSoC na Zybo Z7-20 — Guia Interativo do Projeto (ECE_5RO07_TA)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b0f17;
+      --card: #121826;
+      --border: #243047;
+      --foreground: #e6edf7;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --code-foreground: #7dd3fc;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #cbd5e1;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #3b82f6;
+      --chart-2: #06b6d4;
+      --chart-3: #10b981;
+      --chart-4: #a855f7;
+      --chart-5: #f97316;
+    }
+    html.light {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --code-foreground: #0369a1;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #059669;
+      --chart-4: #9333ea;
+      --chart-5: #ea580c;
+    }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .variant-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .svg-block {
+      cursor: pointer;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    }
+    .svg-block:hover {
+      opacity: 0.9;
+    }
+    .svg-block.selected rect {
+      stroke: var(--primary);
+      stroke-width: 2.8;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">ECE_5RO07_TA</span>
+          <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">Zybo Z7-20 · xc7z020clg400-1</span>
+          <span class="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--success)] font-medium">12/12 ensaios PASS · 0 erros</span>
+        </div>
+        <h1 class="text-xl font-semibold tracking-tight">MPSoC na Zybo Z7-20 — Como Tudo Funciona na Placa</h1>
+        <p class="text-sm text-[var(--muted-foreground)]">
+          Arquitetura PS+PL, fluxo completo de compilação e boot via JTAG/UART, resultados reais em silício e glossário direto ao ponto.
+        </p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center shrink-0">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Melhor FJ</div>
+          <div class="text-base font-mono font-semibold text-[var(--primary)]">6,31 ms</div>
+          <div class="text-xs text-[var(--muted-foreground)]">pareto_hls</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Ganho vs ARM</div>
+          <div class="text-base font-mono font-semibold text-[var(--success)]">10,14×</div>
+          <div class="text-xs text-[var(--muted-foreground)]">35,4× vs base</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
+          <div class="text-xs text-[var(--muted-foreground)]">Energia / exec</div>
+          <div class="text-base font-mono font-semibold" style="color: var(--chart-3)">11,2 mJ</div>
+          <div class="text-xs text-[var(--muted-foreground)]">−32,1× vs base</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2" role="tablist">
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="true" data-tab="arch">1. Arquitetura do Chip</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="flow">2. Build, Boot &amp; Fork-Join</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="results">3. Resultados na Zybo</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="glossary">4. Glossário Técnico</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="checklist">5. Checklist &amp; Comandos</button>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: ARCHITECTURE -->
+    <!-- ================================================================== -->
+    <section id="tab-arch" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">Diagrama Interativo do Zynq XC7Z020 (clique em qualquer bloco)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Troque a arquitetura para ver o que entra na parte FPGA (PL) e como os barramentos se conectam.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="variant-buttons">
+            <button class="variant-btn px-2.5 py-1.5 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)]" aria-pressed="false" data-variant="base_100">base_100 (3c)</button>
+            <button class="variant-btn px-2.5 py-1.5 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)]" aria-pressed="false" data-variant="five_100">five_100 (5c)</button>
+            <button class="variant-btn px-2.5 py-1.5 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)]" aria-pressed="false" data-variant="pareto_fast">pareto_fast</button>
+            <button class="variant-btn px-2.5 py-1.5 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)]" aria-pressed="true" data-variant="pareto_hls">pareto_hls</button>
+            <button class="variant-btn px-2.5 py-1.5 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)]" aria-pressed="false" data-variant="q1_board">Q1.5 (ILA)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <!-- Interactive SVG Diagram -->
+          <div class="lg:col-span-2 bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 overflow-x-auto">
+            <svg id="arch-svg" viewBox="0 0 720 420" class="w-full h-auto min-w-[540px]" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+
+          <!-- Block Inspector -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-3" id="inspector">
+            <div class="flex items-center justify-between">
+              <span id="insp-tag" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">PL · HLS</span>
+              <span id="insp-addr" class="text-xs font-mono text-[var(--muted-foreground)]">0x43C0_0000</span>
+            </div>
+            <h3 id="insp-title" class="text-base font-semibold">Acelerador Vitis HLS (ekf_hls)</h3>
+            <p id="insp-desc" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+            <div class="border-t border-[var(--border)] pt-3 space-y-1.5 text-xs" id="insp-specs"></div>
+          </div>
+        </div>
+
+        <!-- Why recompile for Zybo note -->
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          <strong class="text-[var(--foreground)]">Por que precisamos recompilar da ZedBoard para a Zybo Z7-20 se o chip é o mesmo XC7Z020?</strong>
+          O silício interno tem os mesmos recursos (53.200 LUTs, 140 BRAMs, 220 DSPs), mas o encapsulamento muda (<code class="font-mono text-[var(--code-foreground)]">clg484</code> → <code class="font-mono text-[var(--code-foreground)]">clg400</code>), os pinos físicos de DDR3 e UART (MIO) são diferentes, o ARM roda a 666,7 MHz (vs 650 MHz) e o oscilador externo da PL é 125 MHz no pino <code class="font-mono text-[var(--code-foreground)]">K17</code> (vs 100 MHz em <code class="font-mono text-[var(--code-foreground)]">Y9</code>). O <em>board preset</em> <code class="font-mono text-[var(--code-foreground)]">zybo-z7-20</code> ajusta automaticamente o PS7 e gera um novo <code class="font-mono text-[var(--code-foreground)]">ps7_init.tcl</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: BUILD, BOOT & FORK-JOIN -->
+    <!-- ================================================================== -->
+    <section id="tab-flow" class="tab-panel hidden space-y-4">
+
+      <!-- Build Pipeline -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold">Parte A — Do Código até os Arquivos Finais (Fluxo de Build)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">O que cada ferramenta gera e por que cada extensão de arquivo existe.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold" style="color: var(--chart-1)">1. Vitis HLS</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">opcional p/ HLS</span>
+            </div>
+            <div class="text-sm font-medium">C++ → Bloco IP RTL</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Converte <code class="font-mono">ekf_hls.cpp</code> em Verilog/VHDL, valida em C-sim (<code class="font-mono">0x000df3fb</code>) e empacota o IP para o Vivado.</p>
+            <div class="pt-1 text-xs font-mono text-[var(--code-foreground)]">Saída: ekf_hls_ip.zip</div>
+          </div>
+
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold" style="color: var(--chart-2)">2. Vivado</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">Hardware</span>
+            </div>
+            <div class="text-sm font-medium">Síntese + Place &amp; Route</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Monta PS7 + NoC + BRAMs + MicroBlazes (+ HLS), mapeia em LUT/FF/BRAM/DSP e verifica timing a 100 MHz.</p>
+            <div class="pt-1 space-y-0.5 text-xs font-mono text-[var(--code-foreground)]">
+              <div>• mpsoc.bit (FPGA vazio)</div>
+              <div>• mpsoc.mmi (mapa BRAM)</div>
+              <div>• mpsoc.xsa (contrato HW)</div>
+            </div>
+          </div>
+
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold" style="color: var(--chart-3)">3. mb-gcc + updatemem</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">Workers MB</span>
+            </div>
+            <div class="text-sm font-medium">Injeta código nas BRAMs</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Compila <code class="font-mono">worker.c</code> com as flags de cada núcleo (ex. <code class="font-mono">-mhard-float</code>) e grava os ELFs direto nos bits iniciais das BRAMs LMB.</p>
+            <div class="pt-1 text-xs font-mono text-[var(--code-foreground)]">Saída: mpsoc_sw.bit</div>
+          </div>
+
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold" style="color: var(--chart-4)">4. Vitis (ARM)</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">Cortex-A9</span>
+            </div>
+            <div class="text-sm font-medium">BSP + Programa Principal</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Lê o <code class="font-mono">.xsa</code>, gera drivers da Zybo (UART, timer 333 MHz, DDR3) e compila <code class="font-mono">main.c</code> com <code class="font-mono">arm-none-eabi-gcc</code>.</p>
+            <div class="pt-1 space-y-0.5 text-xs font-mono text-[var(--code-foreground)]">
+              <div>• ps7_init.tcl</div>
+              <div>• arm_forkjoin.elf</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Boot + Fork-Join Stepper -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">Parte B — Simulador Passo a Passo: O que Acontece Quando Rodamos na Zybo</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Clique nos passos ou use Anterior / Próximo para acompanhar cada comando JTAG e o ciclo Fork-Join.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="step-prev" class="px-3 py-1.5 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]">← Anterior</button>
+            <span id="step-counter" class="text-xs font-mono text-[var(--muted-foreground)] px-1">1 / 6</span>
+            <button id="step-next" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Próximo →</button>
+          </div>
+        </div>
+
+        <!-- Step pills -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="step-pills"></div>
+
+        <!-- Step detail card -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="step-phase" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+              <code id="step-cmd" class="text-xs font-mono text-[var(--primary)]"></code>
+            </div>
+            <h3 id="step-title" class="text-base font-semibold"></h3>
+            <p id="step-desc" class="text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-md p-3 font-mono text-xs whitespace-pre-wrap text-[var(--code-foreground)]" id="step-trace"></div>
+          </div>
+
+          <!-- Live state of chip registers/memory -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Estado do Hardware neste Passo</div>
+            <div id="step-hw-state" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: RESULTS -->
+    <!-- ================================================================== -->
+    <section id="tab-results" class="tab-panel hidden space-y-4">
+      <!-- Metric Selector + Interactive Charts -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">Desempenho, Energia e Recursos Medidos na Zybo Z7-20 (100 MHz)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Medianas de 3 ensaios físicos por configuração (1 UART COM5 + 2 JTAG), carga: imagem 64×64, 64 vetores MLP, 2.000 passos EKF.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="metric-buttons">
+            <button class="metric-btn px-2.5 py-1.5 rounded-md text-xs font-medium border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" data-metric="time">Tempo Fork-Join (ms)</button>
+            <button class="metric-btn px-2.5 py-1.5 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--background)]" data-metric="energy">Energia On-Chip (mJ)</button>
+            <button class="metric-btn px-2.5 py-1.5 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--background)]" data-metric="tasks">Tempo por Tarefa (F1/F2/F3)</button>
+            <button class="metric-btn px-2.5 py-1.5 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--background)]" data-metric="resources">Uso da FPGA (%)</button>
+          </div>
+        </div>
+
+        <div id="chart-container" class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-3"></div>
+      </div>
+
+      <!-- Full Data Table + Q1.5 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3 overflow-x-auto">
+          <h3 class="text-sm font-semibold">Tabela Consolidada — Zybo Z7-20 (Medianas de 3 ensaios, 0 erros)</h3>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">Variante</th>
+                <th class="py-2 px-2 text-right">LUT</th>
+                <th class="py-2 px-2 text-right">BRAM</th>
+                <th class="py-2 px-2 text-right">DSP</th>
+                <th class="py-2 px-2 text-right">WNS</th>
+                <th class="py-2 px-2 text-right">F1</th>
+                <th class="py-2 px-2 text-right">MB0 F2</th>
+                <th class="py-2 px-2 text-right">MB1 F3</th>
+                <th class="py-2 px-2 text-right">FJ cópia</th>
+                <th class="py-2 pl-2 text-right">Energia</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono divide-y divide-[var(--border)]">
+              <tr>
+                <td class="py-2 pr-3 font-sans font-medium">ARM solo (666,7 MHz)</td>
+                <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">—</td>
+                <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">—</td>
+                <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">—</td>
+                <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">—</td>
+                <td class="py-2 px-2 text-right">63,30 ms</td>
+                <td class="py-2 px-2 text-right">0,55 ms</td>
+                <td class="py-2 px-2 text-right">0,19 ms</td>
+                <td class="py-2 px-2 text-right font-semibold">64,03 ms</td>
+                <td class="py-2 pl-2 text-right text-[var(--muted-foreground)]">—</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-sans font-medium">base_100 (3 núcleos)</td>
+                <td class="py-2 px-2 text-right">4.109</td>
+                <td class="py-2 px-2 text-right">50,0</td>
+                <td class="py-2 px-2 text-right">0</td>
+                <td class="py-2 px-2 text-right text-[var(--success)]">+1,137</td>
+                <td class="py-2 px-2 text-right">63,30 ms</td>
+                <td class="py-2 px-2 text-right">27,13 ms</td>
+                <td class="py-2 px-2 text-right">223,70 ms</td>
+                <td class="py-2 px-2 text-right">223,70 ms</td>
+                <td class="py-2 pl-2 text-right">359,0 mJ</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-sans font-medium">five_100 (5 núcleos)</td>
+                <td class="py-2 px-2 text-right">6.684</td>
+                <td class="py-2 px-2 text-right">82,0</td>
+                <td class="py-2 px-2 text-right">0</td>
+                <td class="py-2 px-2 text-right text-[var(--success)]">+0,730</td>
+                <td class="py-2 px-2 text-right">63,29 ms</td>
+                <td class="py-2 px-2 text-right">27,14 ms</td>
+                <td class="py-2 px-2 text-right">223,71 ms</td>
+                <td class="py-2 px-2 text-right">111,98 ms</td>
+                <td class="py-2 pl-2 text-right">182,2 mJ</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-sans font-medium">pareto_fast (3c Pareto)</td>
+                <td class="py-2 px-2 text-right">5.197</td>
+                <td class="py-2 px-2 text-right">51,0</td>
+                <td class="py-2 px-2 text-right">5</td>
+                <td class="py-2 px-2 text-right text-[var(--success)]">+0,405</td>
+                <td class="py-2 px-2 text-right">63,30 ms</td>
+                <td class="py-2 px-2 text-right">4,79 ms</td>
+                <td class="py-2 px-2 text-right">4,79 ms</td>
+                <td class="py-2 px-2 text-right">63,31 ms</td>
+                <td class="py-2 pl-2 text-right">104,3 mJ</td>
+              </tr>
+              <tr class="bg-[var(--secondary)]/40">
+                <td class="py-2 pr-3 font-sans font-semibold text-[var(--primary)]">pareto_hls (Pareto + HLS)</td>
+                <td class="py-2 px-2 text-right font-semibold">13.407</td>
+                <td class="py-2 px-2 text-right font-semibold">51,5</td>
+                <td class="py-2 px-2 text-right font-semibold">65</td>
+                <td class="py-2 px-2 text-right text-[var(--success)] font-semibold">+0,412</td>
+                <td class="py-2 px-2 text-right font-semibold text-[var(--primary)]">6,31 ms</td>
+                <td class="py-2 px-2 text-right font-semibold">4,81 ms</td>
+                <td class="py-2 px-2 text-right font-semibold">4,82 ms</td>
+                <td class="py-2 px-2 text-right font-semibold text-[var(--primary)]">6,31 ms</td>
+                <td class="py-2 pl-2 text-right font-semibold text-[var(--success)]">11,2 mJ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold">Q1.5 — Captura ILA do NoC na Zybo Z7-20</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Clock gerado por <code class="font-mono">clk_wiz</code> (125 MHz em <code class="font-mono">K17</code> → 100 MHz). 5 janelas de 2.048 ciclos por caso.</p>
+          <div class="space-y-2 text-xs">
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex justify-between">
+              <span class="text-[var(--muted-foreground)]">1 mestre (escrita / leitura)</span>
+              <span class="font-mono font-semibold">1,421 / 1,423 Gb/s</span>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex justify-between">
+              <span class="text-[var(--muted-foreground)]">3 mestres distintos (W / R)</span>
+              <span class="font-mono font-semibold text-[var(--primary)]">4,259 / 4,273 Gb/s</span>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex justify-between">
+              <span class="text-[var(--muted-foreground)]">1ª escrita / 1ª leitura (M0)</span>
+              <span class="font-mono font-semibold">9 / 14 ciclos</span>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Erros AXI (BRESP/RRESP)</span>
+              <span class="font-mono font-semibold text-[var(--success)]">0 (100% OKAY)</span>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 flex justify-between">
+              <span class="text-[var(--muted-foreground)]">Recursos / Timing</span>
+              <span class="font-mono">4.083 LUT · +2,166 ns</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: GLOSSARY -->
+    <!-- ================================================================== -->
+    <section id="tab-glossary" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">Glossário Técnico — Todos os Termos Sem Enrolação</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Filtre por categoria ou digite qualquer sigla (ex.: AXI, LMB, updatemem, HP0, ILA).</p>
+          </div>
+          <input id="gloss-search" type="text" placeholder="Buscar termo..." class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] w-full sm:w-56 focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="gloss-cats">
+          <button class="gloss-cat px-2.5 py-1 rounded-md text-xs border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" data-cat="all">Todos</button>
+          <button class="gloss-cat px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-cat="hw">Chip &amp; Barramentos</button>
+          <button class="gloss-cat px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-cat="build">Arquivos &amp; Build</button>
+          <button class="gloss-cat px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-cat="board">Placa &amp; Debug</button>
+          <button class="gloss-cat px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-cat="hls">HLS &amp; Memória</button>
+        </div>
+
+        <div id="gloss-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 5: CHECKLIST & COMMANDS -->
+    <!-- ================================================================== -->
+    <section id="tab-checklist" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Course checklist -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold">Auditoria vs Enunciado (ECE_5RO07_TA)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Conferido slide por slide em <code class="font-mono">PROJET2026-v2.pdf</code> (sem a questão opcional de LLM).</p>
+          </div>
+          <div class="space-y-2 text-xs" id="checklist-items"></div>
+        </div>
+
+        <!-- Ready-to-run Demo Commands -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold">Comandos Prontos para Demonstração na Banca</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Execute no PowerShell com a Zybo Z7-20 conectada via USB (<code class="font-mono">COM5</code> + JTAG).</p>
+          </div>
+          <div class="space-y-2.5" id="cmd-list"></div>
+
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 text-xs space-y-1">
+            <div class="font-semibold">Arquivos prontos para entrega (15/12/2026)</div>
+            <div class="font-mono text-[var(--muted-foreground)]">• D:\mpsoc\output\pdf\rapport-mpsoc.pdf</div>
+            <div class="font-mono text-[var(--muted-foreground)]">• D:\mpsoc\output\rapport-mpsoc-overleaf.zip</div>
+            <div class="font-mono text-[var(--muted-foreground)]">• D:\mpsoc\results\board_zybo\summary.json</div>
+            <div class="font-mono text-[var(--muted-foreground)]">• D:\mpsoc\STATUS.md</div>
+            <div class="text-[var(--warning)] pt-1">Lembrete: atualizar <code class="font-mono">\auteurs</code> na linha 27 de <code class="font-mono">rapport.tex</code> com os nomes do grupo.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA
+    // =========================================================================
+    const BLOCK_INFO = {
+      ps7: {
+        tag: "PS · Silício Fixo",
+        addr: "666,7 MHz · Dual-Core",
+        title: "ARM Cortex-A9 (PS7)",
+        desc: "Processador fixo do Zynq. Coordena o sistema: inicializa o timer global (333,33 MHz), executa a referência sequencial (F1+F2+F3), carrega dados nas BRAMs, faz o fork-join com os MicroBlaze (e com o acelerador HLS) e verifica erro palavra por palavra.",
+        specs: [
+          ["Clock CPU / Timer", "666,67 MHz / 333,33 MHz"],
+          ["Saída para PL", "M_AXI_GP0 (mestre AXI3, 32 bits)"],
+          ["Entrada da PL", "S_AXI_HP0 (escravo AXI3 → DDR3)"],
+          ["Clock gerado p/ PL", "FCLK_CLK0 = 100 MHz"],
+          ["UART Console", "UART1 via FT2232H (COM5, 115200 8N1)"]
+        ]
+      },
+      ddr3: {
+        tag: "Memória Externa",
+        addr: "0x0000_0000 (1 GB)",
+        title: "Memória DDR3 da Zybo Z7-20",
+        desc: "Armazena o programa arm_forkjoin.elf, o buffer de log board_log (lido via JTAG) e as matrizes P, F e Q do EKF. Na variante pareto_hls, o acelerador acessa P, F e Q diretamente na DDR3 via porta HP0.",
+        specs: [
+          ["Capacidade", "1 GB DDR3L (configurada pelo ps7_init.tcl)"],
+          ["Acesso ARM", "Via cache L1/L2 (precisa flush/invalidate p/ HP0)"],
+          ["Acesso HLS", "Direto via m_axi_gmem → hp0_ic → S_AXI_HP0"]
+        ]
+      },
+      noc: {
+        tag: "PL · Interconexão",
+        addr: "100 MHz · AXI Crossbar",
+        title: "NoC — AXI Interconnect (Crossbar SAMD)",
+        desc: "Liga todos os mestres (ARM GP0 + 2 ou 4 MicroBlaze M_AXI_DP) aos escravos (3 BRAMs compartilhadas e, em pareto_hls, o registrador de controle do ekf_hls). Em modo SAMD, múltiplos pares mestre-escravo transferem dados simultaneamente.",
+        specs: [
+          ["Topologia", "Crossbar SAMD (Shared Address, Multiple Data)"],
+          ["Custo (3×3)", "1.110 LUT / 730 FF (7× menor que SmartConnect)"],
+          ["Banda medida (Q1.5)", "1,421 Gb/s (1 mestre) · 4,259 Gb/s (3 mestres)"],
+          ["Latência inicial", "9 ciclos (1ª escrita) · 14 ciclos (1ª leitura)"]
+        ]
+      },
+      mb0: {
+        tag: "PL · Soft-Core",
+        addr: "LMB 64 KB + M_AXI_DP",
+        title: "MicroBlaze 0 (Worker F2 — Convolução 3×3)",
+        desc: "Processador soft-core sintetizado em LUTs. Executa a convolução 3×3 inteira com divisão por 10 (K_SMOOTH). Seu código e buffers locais moram em 64 KB de BRAM local (LMB, acesso em 1 ciclo).",
+        specs: [
+          ["base_100 / five_100", "Sem opções (1.049 LUT) → 27,13 ms"],
+          ["pareto_fast / pareto_hls", "Barrel + Mul + Div + BTC (1.573 LUT) → 4,79 ms (5,67×)"],
+          ["Memória local", "64 KB BRAM em 0x0000_0000 via ILMB/DLMB"],
+          ["Acesso compartilhado", "Porta M_AXI_DP ligada ao NoC"]
+        ]
+      },
+      mb1: {
+        tag: "PL · Soft-Core",
+        addr: "LMB 64 KB + M_AXI_DP",
+        title: "MicroBlaze 1 (Worker F3 — Rede Neural MLP)",
+        desc: "Executa inferência de um MLP 16-16-4 em ponto flutuante (ReLU, 64 vetores). Sem FPU, cada float é emulado por software (223,7 ms). Com FPU em hardware no ponto de Pareto, cai para 4,79 ms — ganho de 46,72×!",
+        specs: [
+          ["base_100 / five_100", "Sem opções (1.049 LUT) → 223,70 ms"],
+          ["pareto_fast / pareto_hls", "FPU dedicada (1.654 LUT) → 4,79 ms (46,72×)"],
+          ["Balanceamento Pareto", "MB0 (4,787 ms) vs MB1 (4,788 ms) → Δ = 1 µs"]
+        ]
+      },
+      mb23: {
+        tag: "PL · Escalabilidade",
+        addr: "MB2 (F2) + MB3 (F3)",
+        title: "MicroBlaze 2 e 3 (Variante 5 Núcleos)",
+        desc: "Presentes em five_100. A imagem 64×64 é dividida em duas faixas horizontais (com 1 linha de sobreposição para a borda do filtro 3×3) entre MB0 e MB2, e os 64 vetores do MLP em 32+32 entre MB1 e MB3.",
+        specs: [
+          ["Recursos extras", "+2.575 LUT e +32 BRAM vs 3 núcleos"],
+          ["Total five_100", "6.684 LUT, 82 BRAM (cabe folgado nas 140 BRAM da Z7-20)"],
+          ["Ganho medido", "223,70 ms → 111,98 ms (1,998× em cópia local)"]
+        ]
+      },
+      brams: {
+        tag: "PL · Memória Compartilhada",
+        addr: "0x4000 / 0x4200 / 0x4400",
+        title: "3 BRAMs Compartilhadas (Escravos do NoC)",
+        desc: "Memórias SRAM internas do FPGA acessíveis pelos mesmos endereços tanto pelo ARM quanto pelos MicroBlaze. Usadas para sincronização (mailboxes) e troca de dados de entrada/saída.",
+        specs: [
+          ["SHM_CTRL (0x4000_0000)", "8 KB — Mailboxes (64 B por worker: magic, cmd, done, args)"],
+          ["SHM_DATA0 (0x4200_0000)", "32 KB — Imagem de entrada + saída da convolução F2"],
+          ["SHM_DATA1 (0x4400_0000)", "32 KB — Vetores de entrada + saída do MLP F3"]
+        ]
+      },
+      hls: {
+        tag: "PL · Vitis HLS",
+        addr: "Ctrl 0x43C0_0000 · HP0",
+        title: "Acelerador Vitis HLS (ekf_hls — Tarefa F1)",
+        desc: "Executa 2.000 iterações da predição de covariância EKF (P = F·P·Fᵀ + Q, matrizes 12×12 float). Usa ARRAY_PARTITION + UNROLL×12 + PIPELINE II=1 mantendo ordem estrita k=0..11 para resultado IEEE-754 bit a bit igual ao ARM.",
+        specs: [
+          ["Recursos isolados", "7.171 LUT, 9.930 FF, 0,5 BRAM, 60 DSP"],
+          ["Tempo em placa", "6,313 ms (vs 63,307 ms no ARM → 10,03×)"],
+          ["Assinatura bit-exata", "0x000df3fb (0 diferenças nos 144 floats)"],
+          ["Interfaces", "s_axi_control (GP0) + m_axi_gmem (HP0 → DDR3)"]
+        ]
+      },
+      q1_atg: {
+        tag: "PL · Geradores Q1.5",
+        addr: "3× AXI Traffic Gen",
+        title: "3 AXI Traffic Generators (ATG0..2)",
+        desc: "Substituem os processadores no demonstrador Q1.5. Geram rajadas AXI4 contínuas de 16 palavras de 32 bits em leitura e escrita mistas para medir a banda real e a latência do crossbar SAMD na placa.",
+        specs: [
+          ["Destinos", "0xC000_0000, 0xC200_0000, 0xC400_0000"],
+          ["Controle", "Disparados via pinos core_ext_start ligados ao VIO"]
+        ]
+      },
+      q1_ila: {
+        tag: "PL · Debug Q1.5",
+        addr: "K17 125→100 MHz",
+        title: "clk_wiz + VIO + ILA Nativo (4 Sondas)",
+        desc: "Na Zybo Z7-20, o clk_wiz (MMCM) converte o clock de 125 MHz (pino K17) em 100 MHz. O VIO aciona reset/start via JTAG, e o ILA grava 2.048 ciclos dos sinais AXI (VALID/READY/ADDR/RESP) dos 3 mestres dentro do FPGA.",
+        specs: [
+          ["Licença", "Compatível com Vivado Basic (ILA nativo 4 sondas)"],
+          ["Resultado Zybo", "1,421 Gb/s (1M) · 4,259 Gb/s (3M) · 0 erros AXI"]
+        ]
+      }
+    };
+
+    const STEPS = [
+      {
+        pill: "1. Reset & Bitstream",
+        phase: "JTAG · xsdb",
+        cmd: "rst -system; fpga -file mpsoc_sw.bit",
+        title: "Reseta o Zynq e grava a FPGA com os MicroBlaze já carregados",
+        desc: "O cabo USB da Zybo conversa com o chip via JTAG (hw_server + xsdb). Primeiro resetamos o chip inteiro; depois gravamos mpsoc_sw.bit na PL. Como o updatemem já embutiu os ELFs dos MicroBlaze nas BRAMs LMB, o código deles já nasce dentro do FPGA.",
+        trace: "> targets -set -filter {name =~ \"*Cortex-A9*#0\"}\n> rst -system\n> fpga -file D:/mpsoc/results/zybo/pareto_hls/mpsoc_sw.bit\n[PL configurada: NoC + BRAMs + MB0/MB1 + ekf_hls ativos]",
+        hw: [
+          ["ARM Cortex-A9", "Em reset / parado", "muted"],
+          ["PL (FPGA)", "Configurada (mpsoc_sw.bit)", "ok"],
+          ["MicroBlaze LMB", "Código já presente nas BRAMs", "ok"],
+          ["DDR3 / Clocks", "Ainda não inicializados", "warn"]
+        ]
+      },
+      {
+        pill: "2. ps7_init & Boot MB",
+        phase: "JTAG · PS7 Init",
+        cmd: "source ps7_init.tcl; ps7_init; ps7_post_config",
+        title: "Inicializa DDR3, UART, PLLs (666,7 / 100 MHz) e solta o reset da PL",
+        desc: "O script ps7_init.tcl (gerado pelo Vitis para a Zybo Z7-20) configura o controlador de DDR3, liga os pinos MIO da UART (COM5) e ativa o clock FCLK_CLK0 de 100 MHz. No ps7_post_config, o reset da PL é liberado: os MicroBlaze acordam imediatamente, entram no loop de polling e gravam sua assinatura magic na mailbox.",
+        trace: "> source vitis_ws_zybo_pareto_hls/.../ps7_init.tcl\n> ps7_init\n> ps7_post_config\n[MB0 grava MBOX(0)->magic = 0x4D423030]\n[MB1 grava MBOX(1)->magic = 0x4D423031]",
+        hw: [
+          ["DDR3 (1 GB)", "Inicializada e pronta", "ok"],
+          ["FCLK_CLK0", "100 MHz rodando na PL", "ok"],
+          ["MB0 / MB1", "Rodando polling em MBOX->cmd", "ok"],
+          ["UART (COM5)", "115200 8N1 ativa", "ok"]
+        ]
+      },
+      {
+        pill: "3. Load & Run ARM",
+        phase: "JTAG · ELF",
+        cmd: "dow arm_forkjoin.elf; con",
+        title: "Baixa o programa do ARM na DDR3 e inicia main()",
+        desc: "O xsdb transfere arm_forkjoin.elf para a DDR3 via JTAG e libera o Cortex-A9 (con). O main() inicializa o timer global (333,33 MHz), confirma que todos os workers responderam no campo magic e roda F1, F2 e F3 sequencialmente no próprio ARM para obter tempo e gabarito bit a bit.",
+        trace: "RES,start,mpsoc_forkjoin\nRES,timer_hz,333333343\nRES,workers,2\nRES,arm_seq_us,64042\nRES,f1_sig,0x000df3fb  RES,f2_sum,0x0005e5c7  RES,f3_sig,0x81db2f4b",
+        hw: [
+          ["ARM Cortex-A9", "Executando main() na DDR3", "ok"],
+          ["Timer Global", "333.333.343 Hz ativo", "ok"],
+          ["Gabarito ARM", "f1_sig / f2_sum / f3_sig salvos", "ok"],
+          ["SHM_DATA0/1", "Entradas copiadas via GP0 (328 µs)", "ok"]
+        ]
+      },
+      {
+        pill: "4. Fork (Paralelo)",
+        phase: "Execução · t = 0",
+        cmd: "hls_f1_start(); fork_job(0); fork_job(1);",
+        title: "ARM dispara F1 (HLS), F2 (MB0) e F3 (MB1) ao mesmo tempo",
+        desc: "Em pareto_hls, o ARM dá Xil_DCacheFlushRange(P,F,Q) para garantir os dados na DDR3, escreve os ponteiros em 0x43C0_0000 e seta ap_start=1 no ekf_hls. No instante seguinte, escreve os argumentos nas mailboxes em 0x4000_0000 e incrementa cmd de MB0 e MB1. Os 3 blocos de hardware rodam em paralelo real!",
+        trace: "[t = 0 µs] EKF_REG(0x00) = 1        -> ekf_hls lê P,F,Q via HP0\n[t = 1 µs] MBOX(0)->cmd = ++seq[0]  -> MB0 copia imagem p/ LMB e calcula F2\n[t = 1 µs] MBOX(1)->cmd = ++seq[1]  -> MB1 copia vetores p/ LMB e calcula F3",
+        hw: [
+          ["ekf_hls (HP0)", "Calculando 2000× EKF (6,31 ms)", "ok"],
+          ["MB0 (F2 Conv)", "Convolução 3×3 (4,81 ms)", "ok"],
+          ["MB1 (F3 MLP)", "Inferência MLP + FPU (4,82 ms)", "ok"],
+          ["NoC SAMD", "Tráfego paralelo livre de conflito", "ok"]
+        ]
+      },
+      {
+        pill: "5. Join (Sincronização)",
+        phase: "Execução · t = 6,31 ms",
+        cmd: "hls_f1_join(); join_job(0); join_job(1);",
+        title: "Workers terminam antes; ARM espera o último (ekf_hls)",
+        desc: "MB0 e MB1 terminam em ~4,81 ms, escrevem os resultados nas BRAMs compartilhadas e atualizam MBOX->done = cmd. Em 6,313 ms o ekf_hls sobe ap_done=1 e entrega sig_out=0x000df3fb. O ARM faz Xil_DCacheInvalidateRange(P) e vê que MB0 e MB1 já finalizaram — overhead de join de apenas ~1 µs.",
+        trace: "[t = 4.807 µs] MB0 escreve saída em 0x4200_4000 e MBOX(0)->done = cmd\n[t = 4.820 µs] MB1 escreve saída em 0x4400_4000 e MBOX(1)->done = cmd\n[t = 6.313 µs] ekf_hls ap_done=1, sig_out=0x000df3fb\n[t = 6.314 µs] Join completo! (10,14× mais rápido que o ARM sozinho)",
+        hw: [
+          ["MB0 / MB1", "done == cmd (concluído em 4,8 ms)", "ok"],
+          ["ekf_hls", "ap_done == 1 (6,313 ms)", "ok"],
+          ["Tempo total FJ", "6.314 µs (cópia) / 8.521 µs (in-place)", "ok"],
+          ["Cache ARM", "P invalidado p/ leitura coerente", "ok"]
+        ]
+      },
+      {
+        pill: "6. Validação & Logs",
+        phase: "Verificação · PASS",
+        cmd: "diff_words(...) == 0 -> RUN_COMPLETE=PASS",
+        title: "Comparação bit a bit e coleta via UART (COM5) ou JTAG",
+        desc: "O ARM compara cada palavra de 32 bits da imagem de saída, cada float do MLP e a assinatura do EKF contra a referência calculada no passo 3. Tudo envia para a UART (COM5) e também fica espelhado no array board_log na DDR3 (com flush), permitindo captura confiável até sem abrir porta serial.",
+        trace: "RES,hls_f1_us,6313   RES,hls_f1_sig,0x000df3fb\nRES,fj_copy_us,6314  RES,fj_inplace_us,8521\nRES,errors,0\nRUN_COMPLETE=PASS",
+        hw: [
+          ["Erros bit a bit", "0 (100% idêntico ao ARM)", "ok"],
+          ["UART COM5", "Log completo impresso", "ok"],
+          ["JTAG DDR Log", "Salvo em results/board_zybo/*.log", "ok"],
+          ["Status final", "RUN_COMPLETE=PASS", "ok"]
+        ]
+      }
+    ];
+
+    const GLOSSARY = [
+      { term: "PS (Processing System)", cat: "hw", def: "Parte fixa em silício do Zynq: contém os 2 núcleos ARM Cortex-A9, controlador DDR3, UART, timers e geradores de clock." },
+      { term: "PL (Programmable Logic)", cat: "hw", def: "Parte FPGA reconfigurável do Zynq onde instanciamos o NoC, as BRAMs, os MicroBlaze, o ILA/VIO e o acelerador HLS." },
+      { term: "LUT / FF / BRAM / DSP", cat: "hw", def: "Blocos básicos do FPGA: LUT (lógica combinacional), FF (registrador), BRAM (SRAM interna de 36 Kb) e DSP (multiplicador-acumulador dedicado). O XC7Z020 tem 53.200 LUT, 140 BRAM e 220 DSP." },
+      { term: "AXI4 / AXI4-Lite / AXI3", cat: "hw", def: "Protocolo de barramento padrão ARM com 5 canais independentes (AW, W, B, AR, R). AXI4 suporta rajadas longas (até 256 palavras); AXI4-Lite é simplificado (1 palavra por vez, ideal para registradores de controle)." },
+      { term: "Crossbar SAMD vs SASD", cat: "hw", def: "SAMD (Shared Address, Multiple Data) permite vários pares mestre-escravo transferindo em paralelo (4,26 Gb/s). SASD permite só um par por vez. SmartConnect é uma alternativa mais rápida em MHz, mas gasta ~7× mais LUTs." },
+      { term: "M_AXI_GP0 / S_AXI_HP0", cat: "hw", def: "Portas entre PS e PL. GP0 (General Purpose Master) deixa o ARM controlar periféricos/BRAMs na PL. HP0 (High Performance Slave) deixa um IP da PL (como o ekf_hls) acessar a DDR3 em alta largura de banda." },
+      { term: "MicroBlaze + LMB (ILMB/DLMB)", cat: "hw", def: "Processador soft-core montado em LUTs. O LMB (Local Memory Bus) conecta o MicroBlaze diretamente à sua BRAM privada de 64 KB com latência de 1 ciclo, separando instruções (ILMB) e dados (DLMB)." },
+      { term: "Icache / Dcache (MicroBlaze)", cat: "hw", def: "Caches opcionais para acessos via barramento AXI. Desativados no nosso projeto porque código e buffers locais já moram na BRAM LMB de 1 ciclo — ativá-los gastaria LUT/BRAM sem acelerar a LMB." },
+      { term: "Bitstream (.bit)", cat: "build", def: "Arquivo binário gerado pelo Vivado que programa todas as chaves lógicas e rotas internas do FPGA. mpsoc.bit tem as BRAMs vazias; mpsoc_sw.bit já inclui o código dos MicroBlaze." },
+      { term: ".mmi & updatemem", cat: "build", def: "O .mmi (Memory Map Info) mapeia onde cada BRAM LMB está fisicamente no FPGA. O updatemem usa o .mmi para gravar os .elf dos MicroBlaze dentro do .bit sem precisar resintetizar nada (~20 s)." },
+      { term: ".xsa (Hardware Platform)", cat: "build", def: "Pacote exportado pelo Vivado contendo mapa de endereços, IPs e presets do PS7 da Zybo. É a entrada que o Vitis usa para gerar o BSP e o ps7_init.tcl." },
+      { term: "BSP & ps7_init.tcl", cat: "build", def: "BSP (Board Support Package) reúne bibliotecas C da placa (xil_printf, xiltimer, cache). ps7_init.tcl é o script executado via JTAG antes de rodar o ARM para inicializar DDR3, PLLs e pinos MIO." },
+      { term: ".elf (Executable)", cat: "build", def: "Binário compilado em C contendo código de máquina e símbolos (endereços de funções/variáveis). Temos um .elf para o ARM (arm_forkjoin.elf) e um por MicroBlaze (mb0_*.elf, mb1_*.elf)." },
+      { term: "JTAG / hw_server / XSDB", cat: "board", def: "JTAG é a interface física de depuração no USB da placa. hw_server é o serviço que fala com o cabo Digilent; XSDB é o console/script usado para resetar o chip, gravar o .bit, rodar ps7_init, baixar o .elf e ler memória." },
+      { term: "UART (COM5)", cat: "board", def: "Canal serial assíncrono (115200 baud, 8N1) no segundo canal do chip FT2232H do mesmo cabo USB da Zybo. Recebe tudo o que o ARM imprime com xil_printf." },
+      { term: "VIO & ILA (Q1.5)", cat: "board", def: "Blocos de depuração dentro do FPGA. VIO (Virtual I/O) injeta sinais de controle (reset, start0..2) via JTAG; ILA (Integrated Logic Analyzer) captura 2.048 ciclos dos sinais AXI em tempo real." },
+      { term: "clk_wiz (MMCM)", cat: "board", def: "Bloco de relógio interno do FPGA. No Q1.5 da Zybo, converte o oscilador de 125 MHz (pino K17) em exatamente 100 MHz para casar com a simulação e com a ZedBoard." },
+      { term: "Vitis HLS (s_axilite / m_axi)", cat: "hls", def: "Ferramenta que sintetiza C++ em RTL. s_axilite cria registradores de controle (start, done, endereços, retorno); m_axi cria um mestre AXI4 para transferir arrays direto da/para a DDR3." },
+      { term: "Cache Flush / Invalidate", cat: "hls", def: "Como o HP0 acessa a DDR3 sem passar pelo cache do ARM, Flush envia dados sujos do cache para a DDR3 antes de ligar o HLS, e Invalidate descarta linhas antigas do cache depois que o HLS termina." },
+      { term: "Mailbox (Boîte aux lettres)", cat: "hls", def: "Struct de 64 bytes na BRAM compartilhada (0x4000_0000) com campos volatile (magic, cmd, done, func, arg[4], result). Implementa sincronização fork-join leve sem sistema operacional." }
+    ];
+
+    const CHECKLIST = [
+      { id: "Q1.1–Q1.2", title: "NoC 3×3: simulação, banda e latência", detail: "30 simulações RTL (100 MHz, rajadas 1–256, paralelo e contenção)." },
+      { id: "Q1.3–Q1.4", title: "NoC 3×3: P&R, opções e melhorias", detail: "SASD, SAMD, SAMD+reg, SmartConnect; estratégias perf/area/power e 200 MHz." },
+      { id: "Q1.5", title: "Validação do NoC em placa", detail: "ZedBoard + Zybo Z7-20 via VIO/ILA (1,421 / 4,259 Gb/s, 0 erros AXI, 9/14 ciclos)." },
+      { id: "Q2.1–Q2.3", title: "1 ARM + 2 MicroBlaze sem opções + P&R", detail: "4.109 LUT, 50 BRAM, WNS +1,137 ns, Fmax 112,83 MHz na Zybo Z7-20." },
+      { id: "Q2.4 (clocks)", title: "Sistema multi-clock", detail: "100/100, 125/125, 100/125 (+96 LUT) e 150/100 MHz analisados." },
+      { id: "Q2.4 (opções)", title: "Exploração das opções do MicroBlaze", detail: "33 caracterizações (32 combinações de 5 opções + pipeline área) + análise Icache/Dcache." },
+      { id: "Q3 (3 núcleos)", title: "Fork-join F1/F2/F3 em placa", detail: "base_100 validado 3/3 PASS na Zybo Z7-20 (223,70 ms, 0 erros)." },
+      { id: "Q3 (5 núcleos)", title: "Extensão para 1 ARM + 4 MicroBlaze", detail: "five_100 validado 3/3 PASS na Zybo Z7-20 (111,98 ms, ganho 1,998×)." },
+      { id: "Q3 (HLS)", title: "Acelerador HLS (SLAM/EKF) + comparação", detail: "ekf_hls integrado em pareto_hls, 3/3 PASS na Zybo (6,31 ms, 10,14× vs ARM)." },
+      { id: "Q3 (Energia)", title: "Avaliação energética de todas as variantes", detail: "359,0 → 182,2 → 104,3 → 11,2 mJ (−32,1×), mais histórico elétrico J21." },
+      { id: "DSE / Pareto", title: "Exploração automatizada <P, R, E> 3D", detail: "NSGA-II recupera 16/16 pontos, 4 validados em RTL/P&R e pareto_fast validado na Zybo." }
+    ];
+
+    const COMMANDS = [
+      { label: "Q3 — 3 núcleos base (1 ARM + 2 MB)", cmd: "powershell -ExecutionPolicy Bypass -File D:\\mpsoc\\scripts\\run_zybo.ps1 -Variant base_100 -Port COM5" },
+      { label: "Q3 — 5 núcleos (1 ARM + 4 MB)", cmd: "powershell -ExecutionPolicy Bypass -File D:\\mpsoc\\scripts\\run_zybo.ps1 -Variant five_100 -Port COM5" },
+      { label: "DSE — Pareto ótimo heterogêneo (3 núcleos)", cmd: "powershell -ExecutionPolicy Bypass -File D:\\mpsoc\\scripts\\run_zybo.ps1 -Variant pareto_fast -Port COM5" },
+      { label: "Q3 + HLS — Pareto + acelerador ekf_hls (6,31 ms)", cmd: "powershell -ExecutionPolicy Bypass -File D:\\mpsoc\\scripts\\run_zybo.ps1 -Variant pareto_hls -Port COM5" },
+      { label: "Q1.5 — Captura ILA ao vivo do NoC SAMD", cmd: "& D:\\amd\\2026.1\\Vivado\\bin\\vivado.bat -mode batch -nojournal -source D:\\mpsoc\\scripts\\capture_noc_zybo.tcl" }
+    ];
+
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + target));
+      });
+    });
+
+    // =========================================================================
+    // TAB 1: ARCHITECTURE SVG RENDERER
+    // =========================================================================
+    let currentVariant = 'pareto_hls';
+    let selectedBlock = 'hls';
+
+    function selectBlock(id) {
+      if (!BLOCK_INFO[id]) return;
+      selectedBlock = id;
+      const b = BLOCK_INFO[id];
+      document.getElementById('insp-tag').textContent = b.tag;
+      document.getElementById('insp-addr').textContent = b.addr;
+      document.getElementById('insp-title').textContent = b.title;
+      document.getElementById('insp-desc').textContent = b.desc;
+      document.getElementById('insp-specs').innerHTML = b.specs.map(([k, v]) =>
+        `<div class="flex justify-between gap-2 py-1 border-b border-[var(--border)] last:border-0">
+          <span class="text-[var(--muted-foreground)]">${k}</span>
+          <span class="font-mono text-right text-[var(--foreground)]">${v}</span>
+        </div>`
+      ).join('');
+      document.querySelectorAll('#arch-svg .svg-block').forEach(g => {
+        g.classList.toggle('selected', g.dataset.block === id);
+      });
+    }
+
+    function renderArchSVG(variant) {
+      const svg = document.getElementById('arch-svg');
+      const isQ1 = variant === 'q1_board';
+      const isFive = variant === 'five_100';
+      const isPareto = variant === 'pareto_fast' || variant === 'pareto_hls';
+      const isHLS = variant === 'pareto_hls';
+
+      const fg = 'var(--foreground)';
+      const muted = 'var(--muted-foreground)';
+      const card = 'var(--card)';
+      const border = 'var(--border)';
+
+      if (isQ1) {
+        svg.innerHTML = `
+          <rect x="12" y="12" width="696" height="396" rx="12" fill="none" stroke="${border}" stroke-dasharray="6 4"/>
+          <text x="26" y="34" fill="${muted}" font-size="12" font-weight="600">PL (FPGA XC7Z020 — Sem ARM, clock 125 MHz em K17 → clk_wiz → 100 MHz)</text>
+
+          <g class="svg-block" data-block="q1_ila">
+            <rect x="26" y="50" width="668" height="62" rx="8" fill="${card}" stroke="var(--chart-4)" stroke-width="1.6"/>
+            <text x="42" y="75" fill="${fg}" font-size="13" font-weight="600">clk_wiz (125→100 MHz) + VIO (reset, start0..2) + ILA Nativo (4 sondas, 2048 ciclos)</text>
+            <text x="42" y="96" fill="${muted}" font-size="11.5">Controlado pelo PC via JTAG · Captura AW/W/B/AR/R dos 3 mestres sem precisar de ARM</text>
+          </g>
+
+          <g class="svg-block" data-block="q1_atg">
+            <rect x="26" y="138" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-1)" stroke-width="1.6"/>
+            <text x="128" y="166" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">ATG 0 (Master)</text>
+            <text x="128" y="185" text-anchor="middle" fill="${muted}" font-size="11">Rajada 16×32b → BRAM0</text>
+          </g>
+          <g class="svg-block" data-block="q1_atg">
+            <rect x="257" y="138" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-1)" stroke-width="1.6"/>
+            <text x="359" y="166" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">ATG 1 (Master)</text>
+            <text x="359" y="185" text-anchor="middle" fill="${muted}" font-size="11">Rajada 16×32b → BRAM1</text>
+          </g>
+          <g class="svg-block" data-block="q1_atg">
+            <rect x="489" y="138" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-1)" stroke-width="1.6"/>
+            <text x="591" y="166" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">ATG 2 (Master)</text>
+            <text x="591" y="185" text-anchor="middle" fill="${muted}" font-size="11">Rajada 16×32b → BRAM2</text>
+          </g>
+
+          <line x1="128" y1="202" x2="128" y2="232" stroke="${muted}" stroke-width="2"/>
+          <line x1="359" y1="202" x2="359" y2="232" stroke="${muted}" stroke-width="2"/>
+          <line x1="591" y1="202" x2="591" y2="232" stroke="${muted}" stroke-width="2"/>
+
+          <g class="svg-block" data-block="noc">
+            <rect x="26" y="232" width="668" height="62" rx="8" fill="${card}" stroke="var(--chart-2)" stroke-width="1.8"/>
+            <text x="360" y="259" text-anchor="middle" fill="${fg}" font-size="14" font-weight="600">AXI Crossbar SAMD 3×3 (100 MHz)</text>
+            <text x="360" y="279" text-anchor="middle" fill="${muted}" font-size="11.5">1 mestre: 1,421 Gb/s · 3 mestres paralelos: 4,259 Gb/s · 0 erros AXI</text>
+          </g>
+
+          <line x1="128" y1="294" x2="128" y2="324" stroke="${muted}" stroke-width="2"/>
+          <line x1="359" y1="294" x2="359" y2="324" stroke="${muted}" stroke-width="2"/>
+          <line x1="591" y1="294" x2="591" y2="324" stroke="${muted}" stroke-width="2"/>
+
+          <g class="svg-block" data-block="brams">
+            <rect x="26" y="324" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="128" y="352" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">BRAM 0 (8 KB)</text>
+            <text x="128" y="371" text-anchor="middle" fill="${muted}" font-size="11" font-family="monospace">0xC000_0000</text>
+          </g>
+          <g class="svg-block" data-block="brams">
+            <rect x="257" y="324" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="359" y="352" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">BRAM 1 (8 KB)</text>
+            <text x="359" y="371" text-anchor="middle" fill="${muted}" font-size="11" font-family="monospace">0xC200_0000</text>
+          </g>
+          <g class="svg-block" data-block="brams">
+            <rect x="489" y="324" width="205" height="64" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="591" y="352" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">BRAM 2 (8 KB)</text>
+            <text x="591" y="371" text-anchor="middle" fill="${muted}" font-size="11" font-family="monospace">0xC400_0000</text>
+          </g>
+        `;
+      } else {
+        const mb0Sub = isPareto ? "b1m1d1f0t1 · F2 (4,79 ms)" : "Sem opções · F2 (27,1 ms)";
+        const mb1Sub = isPareto ? "FPU · F3 (4,79 ms)" : "Sem opções · F3 (223,7 ms)";
+        const nocTitle = isHLS
+          ? "NoC — AXI Interconnect SAMD (3×4, 100 MHz)"
+          : isFive
+          ? "NoC — AXI Interconnect SAMD (5×3, 100 MHz)"
+          : "NoC — AXI Interconnect SAMD (3×3, 100 MHz)";
+
+        let extraRow = "";
+        if (isFive) {
+          extraRow = `
+            <g class="svg-block" data-block="mb23">
+              <rect x="492" y="142" width="198" height="72" rx="8" fill="${card}" stroke="var(--chart-5)" stroke-width="1.6"/>
+              <text x="591" y="168" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="600">MB2 (F2) + MB3 (F3)</text>
+              <text x="591" y="186" text-anchor="middle" fill="${muted}" font-size="11">64 KB LMB cada · 2ª metade</text>
+              <text x="591" y="203" text-anchor="middle" fill="${muted}" font-size="10.5">FJ: 111,98 ms (1,998×)</text>
+            </g>
+            <line x1="591" y1="214" x2="591" y2="244" stroke="${muted}" stroke-width="2"/>
+          `;
+        } else if (isHLS) {
+          extraRow = `
+            <g class="svg-block" data-block="hls">
+              <rect x="492" y="142" width="198" height="72" rx="8" fill="${card}" stroke="var(--chart-4)" stroke-width="2"/>
+              <text x="591" y="166" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">ekf_hls (Vitis HLS)</text>
+              <text x="591" y="184" text-anchor="middle" fill="${muted}" font-size="11">F1 EKF · 60 DSP · 6,31 ms</text>
+              <text x="591" y="201" text-anchor="middle" fill="var(--chart-4)" font-size="10.5" font-family="monospace">Ctrl: 0x43C0_0000</text>
+            </g>
+            <!-- HP0 link up to DDR3/PS7 -->
+            <path d="M 591 142 L 591 96" stroke="var(--chart-4)" stroke-width="2.2" fill="none"/>
+            <text x="600" y="122" fill="var(--chart-4)" font-size="10.5" font-family="monospace">m_axi → HP0</text>
+            <!-- Control link from NoC M03 -->
+            <line x1="591" y1="214" x2="591" y2="244" stroke="var(--chart-4)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          `;
+        }
+
+        svg.innerHTML = `
+          <!-- PS Box -->
+          <rect x="14" y="12" width="692" height="96" rx="10" fill="none" stroke="${border}" stroke-dasharray="6 4"/>
+          <text x="26" y="29" fill="${muted}" font-size="11.5" font-weight="600">PS — Processing System (Silício Fixo Zynq)</text>
+
+          <g class="svg-block" data-block="ps7">
+            <rect x="26" y="38" width="380" height="58" rx="8" fill="${card}" stroke="var(--chart-1)" stroke-width="1.8"/>
+            <text x="42" y="61" fill="${fg}" font-size="13.5" font-weight="600">ARM Cortex-A9 (666,7 MHz)</text>
+            <text x="42" y="81" fill="${muted}" font-size="11">${isHLS ? "Orquestra Fork-Join + verifica bit a bit · UART COM5" : "Roda F1 (EKF, 63,3 ms) + orquestra Fork-Join · UART COM5"}</text>
+          </g>
+
+          <line x1="406" y1="67" x2="452" y2="67" stroke="${muted}" stroke-width="2"/>
+
+          <g class="svg-block" data-block="ddr3">
+            <rect x="452" y="38" width="238" height="58" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="571" y="61" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">DDR3 (1 GB) + HP0</text>
+            <text x="571" y="81" text-anchor="middle" fill="${muted}" font-size="11">arm_forkjoin.elf · P,F,Q · board_log</text>
+          </g>
+
+          <!-- PL Box -->
+          <rect x="14" y="120" width="692" height="288" rx="10" fill="none" stroke="${border}" stroke-dasharray="6 4"/>
+          <text x="26" y="136" fill="${muted}" font-size="11.5" font-weight="600">PL — Programmable Logic (FPGA XC7Z020 · FCLK_CLK0 = 100 MHz)</text>
+
+          <!-- GP0 arrow from ARM to NoC -->
+          <path d="M 62 96 L 62 244" stroke="var(--chart-1)" stroke-width="2.2" fill="none"/>
+          <text x="70" y="164" fill="var(--chart-1)" font-size="10.5" font-family="monospace">M_AXI_GP0</text>
+
+          <!-- MB0 -->
+          <g class="svg-block" data-block="mb0">
+            <rect x="148" y="142" width="160" height="72" rx="8" fill="${card}" stroke="var(--chart-2)" stroke-width="1.6"/>
+            <text x="228" y="167" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">MicroBlaze 0</text>
+            <text x="228" y="185" text-anchor="middle" fill="${muted}" font-size="10.5">${mb0Sub}</text>
+            <text x="228" y="202" text-anchor="middle" fill="${muted}" font-size="10.5">64 KB LMB (1 ciclo)</text>
+          </g>
+          <line x1="228" y1="214" x2="228" y2="244" stroke="${muted}" stroke-width="2"/>
+
+          <!-- MB1 -->
+          <g class="svg-block" data-block="mb1">
+            <rect x="320" y="142" width="160" height="72" rx="8" fill="${card}" stroke="var(--chart-2)" stroke-width="1.6"/>
+            <text x="400" y="167" text-anchor="middle" fill="${fg}" font-size="13" font-weight="600">MicroBlaze 1</text>
+            <text x="400" y="185" text-anchor="middle" fill="${muted}" font-size="10.5">${mb1Sub}</text>
+            <text x="400" y="202" text-anchor="middle" fill="${muted}" font-size="10.5">64 KB LMB (1 ciclo)</text>
+          </g>
+          <line x1="400" y1="214" x2="400" y2="244" stroke="${muted}" stroke-width="2"/>
+
+          ${extraRow}
+
+          <!-- NoC -->
+          <g class="svg-block" data-block="noc">
+            <rect x="26" y="244" width="664" height="54" rx="8" fill="${card}" stroke="var(--chart-2)" stroke-width="1.8"/>
+            <text x="358" y="268" text-anchor="middle" fill="${fg}" font-size="13.5" font-weight="600">${nocTitle}</text>
+            <text x="358" y="286" text-anchor="middle" fill="${muted}" font-size="11">Mesmo mapa de endereços para ARM e MicroBlaze · Tráfego paralelo sem bloqueio</text>
+          </g>
+
+          <!-- Links to BRAMs -->
+          <line x1="136" y1="298" x2="136" y2="328" stroke="${muted}" stroke-width="2"/>
+          <line x1="358" y1="298" x2="358" y2="328" stroke="${muted}" stroke-width="2"/>
+          <line x1="580" y1="298" x2="580" y2="328" stroke="${muted}" stroke-width="2"/>
+
+          <!-- 3 Shared BRAMs -->
+          <g class="svg-block" data-block="brams">
+            <rect x="26" y="328" width="212" height="66" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="132" y="352" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="600">BRAM Controle (8 KB)</text>
+            <text x="132" y="369" text-anchor="middle" fill="${muted}" font-size="10.5">Mailboxes (magic/cmd/done)</text>
+            <text x="132" y="385" text-anchor="middle" fill="${muted}" font-size="10.5" font-family="monospace">0x4000_0000</text>
+          </g>
+          <g class="svg-block" data-block="brams">
+            <rect x="252" y="328" width="212" height="66" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="358" y="352" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="600">BRAM Dados 0 (32 KB)</text>
+            <text x="358" y="369" text-anchor="middle" fill="${muted}" font-size="10.5">Imagem 64×64 (F2 Conv)</text>
+            <text x="358" y="385" text-anchor="middle" fill="${muted}" font-size="10.5" font-family="monospace">0x4200_0000</text>
+          </g>
+          <g class="svg-block" data-block="brams">
+            <rect x="478" y="328" width="212" height="66" rx="8" fill="${card}" stroke="var(--chart-3)" stroke-width="1.6"/>
+            <text x="584" y="352" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="600">BRAM Dados 1 (32 KB)</text>
+            <text x="584" y="369" text-anchor="middle" fill="${muted}" font-size="10.5">64 vetores MLP (F3)</text>
+            <text x="584" y="385" text-anchor="middle" fill="${muted}" font-size="10.5" font-family="monospace">0x4400_0000</text>
+          </g>
+        `;
+      }
+
+      svg.querySelectorAll('.svg-block').forEach(g => {
+        g.addEventListener('click', () => selectBlock(g.dataset.block));
+      });
+
+      const defaultBlock = isQ1 ? 'q1_ila' : isHLS ? 'hls' : isFive ? 'mb23' : 'mb1';
+      selectBlock(defaultBlock);
+    }
+
+    document.querySelectorAll('#variant-buttons .variant-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentVariant = btn.dataset.variant;
+        document.querySelectorAll('#variant-buttons .variant-btn').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        renderArchSVG(currentVariant);
+      });
+    });
+
+    // =========================================================================
+    // TAB 2: BOOT & FORK-JOIN STEPPER
+    // =========================================================================
+    let currentStep = 0;
+
+    function renderStep(idx) {
+      currentStep = idx;
+      const s = STEPS[idx];
+      document.getElementById('step-counter').textContent = `${idx + 1} / ${STEPS.length}`;
+      document.getElementById('step-phase').textContent = s.phase;
+      document.getElementById('step-cmd').textContent = s.cmd;
+      document.getElementById('step-title').textContent = s.title;
+      document.getElementById('step-desc').textContent = s.desc;
+      document.getElementById('step-trace').textContent = s.trace;
+
+      document.getElementById('step-hw-state').innerHTML = s.hw.map(([k, v, st]) => {
+        const color = st === 'ok' ? 'text-[var(--success)]' : st === 'warn' ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]';
+        return `<div class="p-2.5 rounded-md bg-[var(--card)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">${k}</div>
+          <div class="font-mono font-medium ${color}">${v}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('step-pills').innerHTML = STEPS.map((st, i) => {
+        const active = i === idx;
+        return `<button class="px-2.5 py-2 rounded-lg text-xs font-medium text-left border transition ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]'}" data-step="${i}">${st.pill}</button>`;
+      }).join('');
+
+      document.querySelectorAll('#step-pills button').forEach(b => {
+        b.addEventListener('click', () => renderStep(Number(b.dataset.step)));
+      });
+    }
+
+    document.getElementById('step-prev').addEventListener('click', () => renderStep((currentStep - 1 + STEPS.length) % STEPS.length));
+    document.getElementById('step-next').addEventListener('click', () => renderStep((currentStep + 1) % STEPS.length));
+
+    // =========================================================================
+    // TAB 3: INTERACTIVE CHARTS
+    // =========================================================================
+    function renderChart(metric) {
+      const box = document.getElementById('chart-container');
+      if (metric === 'time') {
+        const rows = [
+          { name: "base_100 (1 ARM + 2 MB)", val: 223.702, note: "1,00× (ref)", color: "var(--chart-5)" },
+          { name: "five_100 (1 ARM + 4 MB)", val: 111.979, note: "2,00× mais rápido", color: "var(--chart-2)" },
+          { name: "ARM solo (Cortex-A9 667 MHz)", val: 64.034, note: "Sequencial F1+F2+F3", color: "var(--muted-foreground)" },
+          { name: "pareto_fast (3c Pareto)", val: 63.306, note: "3,53× vs base (bate ARM)", color: "var(--chart-3)" },
+          { name: "pareto_hls (Pareto + ekf_hls)", val: 6.314, note: "35,43× vs base · 10,14× vs ARM", color: "var(--chart-1)" }
+        ];
+        const max = 230;
+        box.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">Tempo total Fork-Join em cópia local (menor é melhor):</div>` +
+          rows.map(r => `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-medium">${r.name}</span>
+                <span class="font-mono"><strong class="text-[var(--foreground)]">${r.val.toFixed(3)} ms</strong> <span class="text-[var(--muted-foreground)]">(${r.note})</span></span>
+              </div>
+              <div class="w-full h-4 rounded-md bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-md transition-all" style="width:${Math.max(2.5, (r.val / max) * 100)}%; background:${r.color}"></div>
+              </div>
+            </div>
+          `).join('');
+      } else if (metric === 'energy') {
+        const rows = [
+          { name: "base_100 (1,605 W × 223,7 ms)", val: 359.0, note: "referência", color: "var(--chart-5)" },
+          { name: "five_100 (1,627 W × 112,0 ms)", val: 182.2, note: "−49,2%", color: "var(--chart-2)" },
+          { name: "pareto_fast (1,647 W × 63,3 ms)", val: 104.3, note: "−71,0%", color: "var(--chart-3)" },
+          { name: "pareto_hls (1,769 W × 6,31 ms)", val: 11.17, note: "−96,9% (32,1× menor!)", color: "var(--chart-1)" }
+        ];
+        const max = 370;
+        box.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">Energia estimada on-chip por execução completa (E = P_Vivado × T_placa, menor é melhor):</div>` +
+          rows.map(r => `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="font-medium">${r.name}</span>
+                <span class="font-mono"><strong>${r.val.toFixed(1)} mJ</strong> <span class="text-[var(--muted-foreground)]">(${r.note})</span></span>
+              </div>
+              <div class="w-full h-4 rounded-md bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-md" style="width:${Math.max(2.8, (r.val / max) * 100)}%; background:${r.color}"></div>
+              </div>
+            </div>
+          `).join('');
+      } else if (metric === 'tasks') {
+        const groups = [
+          { label: "F1 — EKF (2.000 passos)", a: "ARM (63,31 ms)", av: 63.31, b: "ekf_hls (6,31 ms)", bv: 6.31, gain: "10,03×" },
+          { label: "F2 — Conv 3×3 (64×64)", a: "MB0 base (27,13 ms)", av: 27.13, b: "MB0 Pareto (4,79 ms)", bv: 4.79, gain: "5,67×" },
+          { label: "F3 — MLP 16-16-4 (64 vec)", a: "MB1 base (223,70 ms)", av: 223.70, b: "MB1 Pareto FPU (4,79 ms)", bv: 4.79, gain: "46,72×" }
+        ];
+        box.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">Aceleração individual de cada tarefa do robô (antes vs depois da especialização):</div>` +
+          groups.map(g => `
+            <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-semibold">${g.label}</span>
+                <span class="font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--success)] font-semibold">${g.gain} mais rápido</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="w-40 shrink-0 text-[var(--muted-foreground)]">${g.a}</span>
+                  <div class="flex-1 h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full" style="width:100%; background: var(--chart-5)"></div></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-40 shrink-0 font-medium">${g.b}</span>
+                  <div class="flex-1 h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full" style="width:${Math.max(2.5, (g.bv / g.av) * 100)}%; background: var(--chart-1)"></div></div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+      } else {
+        const res = [
+          { name: "base_100", lut: 4109, bram: 50, dsp: 0 },
+          { name: "five_100", lut: 6684, bram: 82, dsp: 0 },
+          { name: "pareto_fast", lut: 5197, bram: 51, dsp: 5 },
+          { name: "pareto_hls", lut: 13407, bram: 51.5, dsp: 65 }
+        ];
+        box.innerHTML = `<div class="text-xs text-[var(--muted-foreground)]">Percentual de utilização da Zybo Z7-20 (53.200 LUT · 140 BRAM · 220 DSP):</div>` +
+          `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` +
+          res.map(r => {
+            const pLut = (r.lut / 53200 * 100).toFixed(1);
+            const pBram = (r.bram / 140 * 100).toFixed(1);
+            const pDsp = (r.dsp / 220 * 100).toFixed(1);
+            return `<div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+              <div class="font-mono font-semibold">${r.name}</div>
+              ${[
+                ["LUT", `${r.lut.toLocaleString('pt-BR')} (${pLut}%)`, pLut, "var(--chart-1)"],
+                ["BRAM", `${r.bram} (${pBram}%)`, pBram, "var(--chart-2)"],
+                ["DSP", `${r.dsp} (${pDsp}%)`, pDsp, "var(--chart-4)"]
+              ].map(([lbl, txt, pct, col]) => `
+                <div class="space-y-0.5">
+                  <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${lbl}</span><span class="font-mono">${txt}</span></div>
+                  <div class="h-2.5 rounded bg-[var(--background)] overflow-hidden"><div class="h-full" style="width:${pct}%; background:${col}"></div></div>
+                </div>
+              `).join('')}
+            </div>`;
+          }).join('') + `</div>`;
+      }
+    }
+
+    document.querySelectorAll('#metric-buttons .metric-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#metric-buttons .metric-btn').forEach(b => {
+          const active = b === btn;
+          b.className = `metric-btn px-2.5 py-1.5 rounded-md text-xs font-medium border ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)]'}`;
+        });
+        renderChart(btn.dataset.metric);
+      });
+    });
+
+    // =========================================================================
+    // TAB 4: GLOSSARY
+    // =========================================================================
+    let activeCat = 'all';
+
+    function renderGlossary() {
+      const q = document.getElementById('gloss-search').value.trim().toLowerCase();
+      const catNames = { hw: "Chip & Barramentos", build: "Arquivos & Build", board: "Placa & Debug", hls: "HLS & Memória" };
+      const items = GLOSSARY.filter(g => (activeCat === 'all' || g.cat === activeCat) && (!q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q)));
+      document.getElementById('gloss-grid').innerHTML = items.length
+        ? items.map(g => `
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="font-mono text-xs font-semibold text-[var(--primary)]">${g.term}</div>
+                <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] shrink-0">${catNames[g.cat]}</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${g.def}</p>
+            </div>
+          `).join('')
+        : `<div class="text-xs text-[var(--muted-foreground)] col-span-full py-4 text-center">Nenhum termo encontrado para "${q}".</div>`;
+    }
+
+    document.getElementById('gloss-search').addEventListener('input', renderGlossary);
+    document.querySelectorAll('#gloss-cats .gloss-cat').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.cat;
+        document.querySelectorAll('#gloss-cats .gloss-cat').forEach(b => {
+          const active = b === btn;
+          b.className = `gloss-cat px-2.5 py-1 rounded-md text-xs border ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)]'}`;
+        });
+        renderGlossary();
+      });
+    });
+
+    // =========================================================================
+    // TAB 5: CHECKLIST & COMMANDS
+    // =========================================================================
+    document.getElementById('checklist-items').innerHTML = CHECKLIST.map(c => `
+      <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+        <span class="font-mono font-bold text-[var(--success)] shrink-0">[OK]</span>
+        <div>
+          <div class="font-medium"><span class="font-mono text-[var(--primary)]">${c.id}</span> — ${c.title}</div>
+          <div class="text-[var(--muted-foreground)]">${c.detail}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('cmd-list').innerHTML = COMMANDS.map((c, idx) => `
+      <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium">${c.label}</span>
+          <button class="copy-btn px-2 py-0.5 rounded text-xs border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]" data-idx="${idx}">Copiar</button>
+        </div>
+        <pre class="text-xs font-mono text-[var(--code-foreground)] overflow-x-auto m-0">${c.cmd}</pre>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = COMMANDS[Number(btn.dataset.idx)].cmd;
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Copiado!';
+          setTimeout(() => { btn.textContent = 'Copiar'; }, 1400);
+        });
+      });
+    });
+
+    // Initial render
+    renderArchSVG('pareto_hls');
+    renderStep(0);
+    renderChart('time');
+    renderGlossary();
+  </script>
+</body>
+</html>
+
