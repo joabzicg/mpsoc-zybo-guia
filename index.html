@@ -109,7 +109,8 @@
 
     <!-- Main Navigation Tabs -->
     <nav class="flex flex-wrap gap-2" role="tablist">
-      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="true" data-tab="arch">1. Arquitetura do Chip</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="true" data-tab="intro">0. Explicação do Zero (pro Grupo)</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="arch">1. Arquitetura Interativa</button>
       <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="flow">2. Build, Boot &amp; Fork-Join</button>
       <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="results">3. Resultados na Zybo</button>
       <button class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition" role="tab" aria-selected="false" data-tab="glossary">4. Glossário Técnico</button>
@@ -117,9 +118,203 @@
     </nav>
 
     <!-- ================================================================== -->
+    <!-- TAB 0: SUPER SIMPLE EXPLANATION FROM SCRATCH FOR THE GROUP -->
+    <!-- ================================================================== -->
+    <section id="tab-intro" class="tab-panel space-y-5">
+
+      <!-- Block 1: What is the project in 30 seconds -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--primary)] font-semibold">RESUMO EM 30 SEGUNDOS</span>
+        </div>
+        <h2 class="text-lg font-semibold">O que é esse projeto e qual problema a gente resolveu?</h2>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Um robô móvel (drone/UGV) precisa rodar <strong class="text-[var(--foreground)]">3 cálculos pesados ao mesmo tempo</strong> em cada ciclo: estimar sua posição (<strong class="text-[var(--foreground)]">F1: filtro de Kalman EKF</strong>), filtrar a imagem da câmera (<strong class="text-[var(--foreground)]">F2: convolução 3×3</strong>) e tomar decisão com IA (<strong class="text-[var(--foreground)]">F3: rede neural MLP</strong>).
+        </p>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          Se você rodar tudo em sequência só no processador ARM da placa, demora <strong class="text-[var(--foreground)] font-mono">64,0 ms</strong>. O objetivo da disciplina <strong class="text-[var(--foreground)]">ECE_5RO07_TA</strong> é montar um <strong class="text-[var(--foreground)]">MPSoC</strong> (<em>Multiprocessor System-on-Chip</em>: vários processadores + rede interna + acelerador de hardware dentro de um único chip) na FPGA da <strong class="text-[var(--foreground)]">Zybo Z7-20</strong>, otimizando três coisas ao mesmo tempo: <strong class="text-[var(--foreground)]">tempo mínimo (P)</strong>, <strong class="text-[var(--foreground)]">menos recursos da FPGA (R)</strong> e <strong class="text-[var(--foreground)]">menos energia (E)</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+            <div class="text-xs font-mono font-semibold" style="color: var(--chart-1)">F1 · Estimação de Estado (EKF)</div>
+            <div class="text-sm font-medium">P ← F · P · Fᵀ + Q</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Matrizes 12×12 em <code class="font-mono">float</code>, repetida 2.000 vezes. É pura álgebra linear densa em ponto flutuante. Começa rodando no ARM (63,3 ms) e no final vai pro acelerador HLS (6,31 ms).</p>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+            <div class="text-xs font-mono font-semibold" style="color: var(--chart-2)">F2 · Visão (Convolução 3×3)</div>
+            <div class="text-sm font-medium">Filtro 2D em imagem 64×64</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Pixels <code class="font-mono">uint8_t</code> com multiplicação e divisão inteira por 10. Roda no <strong class="text-[var(--foreground)]">MicroBlaze 0</strong> (cai de 27,1 ms para 4,79 ms quando damos multiplicador/divisor/barrel/BTC pra ele).</p>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+            <div class="text-xs font-mono font-semibold" style="color: var(--chart-3)">F3 · IA (Rede Neural MLP)</div>
+            <div class="text-sm font-medium">MLP 16 → 16 → 4 (ReLU, 64 vetores)</div>
+            <p class="text-xs text-[var(--muted-foreground)]">Inferência em <code class="font-mono">float</code> com pesos fixos. Roda no <strong class="text-[var(--foreground)]">MicroBlaze 1</strong> (cai de 223,7 ms para 4,79 ms quando ativamos a FPU nele — 46,7× mais rápido!).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block 2: What is inside the Zybo Z7-20 chip -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <span class="px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--primary)] font-semibold">BASE DE HARDWARE</span>
+        <h2 class="text-lg font-semibold">O que existe dentro da placa Zybo Z7-20?</h2>
+        <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+          O chip da Zybo Z7-20 é um <strong class="text-[var(--foreground)]">Zynq XC7Z020</strong>. Ele tem duas metades coladas no mesmo silício:
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-2">
+            <div class="text-sm font-semibold" style="color: var(--chart-1)">1. PS — Processing System (parte fixa)</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              É um processador normal já gravado no silício, não muda nunca:
+            </p>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1 list-disc pl-4">
+              <li><strong class="text-[var(--foreground)]">ARM Cortex-A9</strong> rodando a <code class="font-mono">666,7 MHz</code> (com timer interno de <code class="font-mono">333,33 MHz</code> pra medir microssegundos).</li>
+              <li><strong class="text-[var(--foreground)]">1 GB de DDR3</strong> externa (onde roda o programa C do ARM).</li>
+              <li><strong class="text-[var(--foreground)]">UART na porta USB (COM5)</strong> para imprimir texto no PC (<code class="font-mono">xil_printf</code>).</li>
+              <li>Gera o clock de <strong class="text-[var(--foreground)] font-mono">100 MHz</strong> (<code class="font-mono">FCLK_CLK0</code>) que alimenta a parte FPGA.</li>
+            </ul>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-2">
+            <div class="text-sm font-semibold" style="color: var(--chart-2)">2. PL — Programmable Logic (a FPGA)</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              É um "mar" de circuitos configuráveis onde construímos nosso hardware customizado usando 4 tipos de bloco:
+            </p>
+            <ul class="text-xs text-[var(--muted-foreground)] space-y-1 list-disc pl-4">
+              <li><strong class="text-[var(--foreground)]">LUT</strong> (53.200 disponíveis): portas lógicas configuráveis.</li>
+              <li><strong class="text-[var(--foreground)]">FF</strong> (106.400): flip-flops / registradores de 1 bit.</li>
+              <li><strong class="text-[var(--foreground)]">BRAM</strong> (140 blocos): memória SRAM rápida dentro do próprio chip.</li>
+              <li><strong class="text-[var(--foreground)]">DSP</strong> (220 blocos): multiplicadores/somadores em hardware puro (usados na FPU e no acelerador HLS).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 text-xs text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">Obs. sobre ZedBoard → Zybo Z7-20:</strong> A ZedBoard que usamos em novembro deu defeito no circuito de alimentação (J21). Como a <strong class="text-[var(--foreground)]">Zybo Z7-20</strong> tem o <strong>mesmo chip XC7Z020</strong> (140 BRAMs — diferente da Zybo Z7-10 que só tem 60), portamos tudo pra ela trocando o preset de placa (<code class="font-mono">xc7z020clg400-1</code>) e rodamos TODAS as variantes ao vivo com zero erro!
+        </div>
+      </div>
+
+      <!-- Block 3: Step-by-step story from scratch (Q1 -> Q2 -> Q3 -> Pareto -> HLS) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div>
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--primary)] font-semibold">HISTÓRIA COMPLETA DO ZERO</span>
+          <h2 class="text-lg font-semibold mt-1">O que foi feito passo a passo (exatamente na ordem do projeto)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Cada etapa resolve um gargalo da etapa anterior até chegar em 35× de aceleração.</p>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Etapa 1 -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold"><span class="font-mono text-[var(--primary)]">Etapa 1 (Q1)</span> — Construir e testar a rede interna (NoC 3×3)</div>
+              <span class="text-xs font-mono text-[var(--success)]">4,26 Gb/s · 0 erros na Zybo</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Antes de colocar processadores, montamos só a <strong class="text-[var(--foreground)]">rede interna (NoC)</strong> ligando 3 geradores de tráfego (<code class="font-mono">AXI Traffic Generators</code>) a 3 memórias BRAM via protocolo <strong class="text-[var(--foreground)]">AXI4</strong>.
+              Rodamos 30 simulações comparando 4 opções de interconexão: <code class="font-mono">SASD</code> (1 transferência por vez), <code class="font-mono">SAMD</code> (várias transferências simultâneas para destinos diferentes), <code class="font-mono">SAMD + registradores</code> e <code class="font-mono">SmartConnect</code>.
+              <strong class="text-[var(--foreground)]">Conclusão:</strong> o <strong class="text-[var(--foreground)]">Crossbar SAMD</strong> entrega a mesma banda paralela do SmartConnect (<strong class="text-[var(--foreground)]">4,26 Gb/s</strong> com 3 mestres a 100 MHz), com latência muito menor e gastando <strong class="text-[var(--foreground)]">7× menos LUTs</strong> (1.110 vs 7.802).
+              No <strong class="text-[var(--foreground)]">Q1.5</strong>, gravamos esse NoC na Zybo Z7-20 usando um <code class="font-mono">clk_wiz</code> (converte o clock de 125 MHz do pino <code class="font-mono">K17</code> em 100 MHz), um <strong class="text-[var(--foreground)]">VIO</strong> (botões virtuais pelo PC) e um <strong class="text-[var(--foreground)]">ILA</strong> (osciloscópio lógico dentro do FPGA que gravou 2.048 ciclos reais e confirmou 4,259 Gb/s e 0 erros AXI).
+            </p>
+          </div>
+
+          <!-- Etapa 2 -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold"><span class="font-mono text-[var(--primary)]">Etapa 2 (Q2)</span> — Ligar 1 ARM + 2 MicroBlaze "pelados" na rede</div>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">4.109 LUT · 50 BRAM · Fmax 112,8 MHz</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Tiramos os 3 geradores de teste e colocamos 3 processadores reais como mestres da rede: o <strong class="text-[var(--foreground)]">ARM Cortex-A9</strong> (pela porta <code class="font-mono">M_AXI_GP0</code>) e <strong class="text-[var(--foreground)]">2 MicroBlaze</strong> (processadores <em>soft-core</em> construídos em LUTs dentro do FPGA, conectados pela porta <code class="font-mono">M_AXI_DP</code>).
+              Cada MicroBlaze ganha <strong class="text-[var(--foreground)]">64 KB de BRAM privada (LMB)</strong> para guardar seu próprio código e variáveis locais com acesso em 1 ciclo. Como o código já está na LMB de 1 ciclo, não ativamos <code class="font-mono">Icache/Dcache</code> (só desperdiçariam LUT/BRAM).
+              Como exigido na Q2.2, começamos com os MicroBlaze <strong class="text-[var(--foreground)]">sem nenhuma opção</strong> (sem multiplicador, sem divisor, sem FPU). Também testamos subir o clock para 125 MHz e usar clocks separados (NoC a 100 MHz e MicroBlaze a 125 MHz, que funciona mas custa +96 LUTs e +734 FFs pela ponte de clock).
+            </p>
+          </div>
+
+          <!-- Etapa 3 -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold"><span class="font-mono text-[var(--primary)]">Etapa 3 (Q3)</span> — Rodar Fork-Join em 3 núcleos e depois 5 núcleos na placa</div>
+              <span class="text-xs font-mono text-[var(--warning)]">223,7 ms (3c) → 112,0 ms (5c · 2,00×)</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Usamos as 3 BRAMs compartilhadas assim: <code class="font-mono">0x4000_0000</code> (8 KB) guarda as <strong class="text-[var(--foreground)]">mailboxes</strong> (uma struct de 64 bytes por MicroBlaze com campos <code class="font-mono">magic</code>, <code class="font-mono">cmd</code>, <code class="font-mono">done</code> e argumentos); <code class="font-mono">0x4200_0000</code> (32 KB) guarda a imagem de F2; <code class="font-mono">0x4400_0000</code> (32 KB) guarda os vetores de F3.
+              No <strong class="text-[var(--foreground)]">Fork</strong>, o ARM escreve os argumentos na mailbox e incrementa <code class="font-mono">cmd</code> → os MicroBlaze percebem, calculam F2 e F3 enquanto o ARM calcula F1. No <strong class="text-[var(--foreground)]">Join</strong>, o ARM espera todos igualarem <code class="font-mono">done == cmd</code> e confere cada bit contra o resultado de referência.
+              <br/><strong class="text-[var(--foreground)]">O que descobrimos na placa:</strong> sem FPU, o MB1 levou <strong class="text-[var(--foreground)]">223,7 ms</strong> no MLP (emulando <code class="font-mono">float</code> em software!), muito mais lento que o ARM sozinho (64,0 ms). Ao escalar para <strong class="text-[var(--foreground)]">5 núcleos (1 ARM + 4 MicroBlaze)</strong> dividindo imagem e vetores ao meio, o tempo caiu exatamente pela metade (<strong class="text-[var(--foreground)]">111,98 ms</strong>, ganho real de <strong class="text-[var(--foreground)]">1,998×</strong>), mas ainda gastava 82 BRAMs e continuava mais lento que o ARM.
+            </p>
+          </div>
+
+          <!-- Etapa 4 -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold"><span class="font-mono text-[var(--primary)]">Etapa 4 (DSE + Pareto)</span> — Especializar cada MicroBlaze com NSGA-II</div>
+              <span class="text-xs font-mono text-[var(--success)]">63,31 ms · MB0 e MB1 em 4,79 ms!</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Em vez de chutar opções ou colocar tudo nos dois núcleos, caracterizamos todas as 32 combinações de 5 opções (<code class="font-mono">barrel shifter, multiplicador, divisor, FPU, BTC</code>) → 1.024 combinações heterogêneas possíveis entre MB0 e MB1.
+              Rodamos o algoritmo genético <strong class="text-[var(--foreground)]">NSGA-II</strong>, que encontrou todos os 16 pontos ótimos do <strong class="text-[var(--foreground)]">front de Pareto 3D</strong> (tempo, LUTs, energia) avaliando só metade do espaço.
+              O ponto mais rápido e enxuto (<code class="font-mono">pareto_fast</code>, só 5.197 LUTs) deu <strong class="text-[var(--foreground)]">opções inteiras só pro MB0</strong> (convolução) e <strong class="text-[var(--foreground)]">FPU só pro MB1</strong> (MLP).
+              <strong class="text-[var(--foreground)]">Resultado real na Zybo:</strong> MB0 caiu de 27,1 para <strong class="text-[var(--foreground)]">4,787 ms</strong> (5,67×) e MB1 caiu de 223,7 para <strong class="text-[var(--foreground)]">4,788 ms</strong> (46,72×) — balanceados com 1 µs de diferença! Os dois terminam totalmente escondidos atrás do ARM, e o fork-join cai para <strong class="text-[var(--foreground)]">63,31 ms</strong> (já vence o ARM sozinho de 64,03 ms!).
+            </p>
+          </div>
+
+          <!-- Etapa 5 -->
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold"><span class="font-mono text-[var(--primary)]">Etapa 5 (Acelerador HLS)</span> — Tirar o último gargalo (F1) do ARM para a FPGA</div>
+              <span class="text-xs font-mono text-[var(--primary)]">6,31 ms · 10,14× vs ARM · −32× energia</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              No <code class="font-mono">pareto_fast</code>, 98% do tempo era o ARM preso na tarefa F1 (EKF = 63,3 ms) enquanto os MicroBlaze já tinham acabado em 4,8 ms.
+              Então escrevemos um acelerador em C++ no <strong class="text-[var(--foreground)]">Vitis HLS</strong> (<code class="font-mono">ekf_hls.cpp</code>) que instancia <strong class="text-[var(--foreground)]">12 multiplicadores e 12 somadores float em paralelo</strong> (60 DSPs), mantendo a ordem exata das somas para bater bit a bit com o ARM (<code class="font-mono">0x000df3fb</code>).
+              O ARM controla o bloco em <code class="font-mono">0x43C0_0000</code> (<code class="font-mono">GP0</code>) e o bloco lê/escreve as matrizes direto da DDR3 pela porta rápida <code class="font-mono">HP0</code> (usando <code class="font-mono">DCacheFlush/Invalidate</code>).
+              <strong class="text-[var(--foreground)]">Resultado real na Zybo:</strong> F1 despencou de 63,3 ms para <strong class="text-[var(--foreground)]">6,313 ms</strong> (10,03×). O sistema inteiro executou F1 + F2 + F3 em paralelo em <strong class="text-[var(--foreground)]">6,314 ms</strong> — <strong class="text-[var(--foreground)]">10,14× mais rápido que o ARM sozinho</strong>, <strong class="text-[var(--foreground)]">35,43× mais rápido que o 3 núcleos inicial</strong>, usando só 25% das LUTs e reduzindo a energia por tarefa de <strong class="text-[var(--foreground)]">359 mJ para 11,2 mJ (32,1× menos)</strong>!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block 4: How code gets onto the board in 4 lines -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--primary)] font-semibold">COMO RODA NA PLACA</span>
+          <h2 class="text-base font-semibold">O que cada arquivo faz na hora de gravar a Zybo?</h2>
+          <ol class="text-xs text-[var(--muted-foreground)] space-y-2 list-decimal pl-4 leading-relaxed">
+            <li><strong class="text-[var(--foreground)]">Vivado</strong> gera o circuito do FPGA (<code class="font-mono">mpsoc.bit</code>), o mapa das memórias BRAM (<code class="font-mono">mpsoc.mmi</code>) e o contrato de hardware (<code class="font-mono">mpsoc.xsa</code>).</li>
+            <li><strong class="text-[var(--foreground)]"><code class="font-mono">mb-gcc</code> + <code class="font-mono">updatemem</code></strong> compilam o C dos MicroBlaze (<code class="font-mono">.elf</code>) e "costuram" esse binário dentro das BRAMs do bitstream → nasce o <code class="font-mono">mpsoc_sw.bit</code>. Quando o FPGA liga, os MicroBlaze já acordam rodando!</li>
+            <li><strong class="text-[var(--foreground)]">Vitis</strong> lê o <code class="font-mono">.xsa</code>, gera o script de inicialização da DDR3/clocks/UART da Zybo (<code class="font-mono">ps7_init.tcl</code>) e compila o <code class="font-mono">main.c</code> do ARM (<code class="font-mono">arm_forkjoin.elf</code>).</li>
+            <li><strong class="text-[var(--foreground)]"><code class="font-mono">run_zybo.ps1</code> (<code class="font-mono">xsdb</code> via USB JTAG)</strong> faz tudo sozinho em ~10 segundos: reseta o chip → grava <code class="font-mono">mpsoc_sw.bit</code> → roda <code class="font-mono">ps7_init</code> → baixa <code class="font-mono">arm_forkjoin.elf</code> na DDR3 → solta o ARM → lê o resultado na porta serial <code class="font-mono">COM5</code> (e/ou via JTAG) até imprimir <code class="font-mono text-[var(--success)]">RUN_COMPLETE=PASS</code>.</li>
+          </ol>
+        </div>
+
+        <!-- Cheat sheet for Q&A at the defense -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <span class="px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--success)] font-semibold">COLA PARA A BANCA (15/12)</span>
+          <h2 class="text-base font-semibold">4 perguntas prováveis do professor (e respostas prontas)</h2>
+          <div class="space-y-2.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <strong class="text-[var(--foreground)]">1. Por que 3 e 5 núcleos base ficaram mais lentos que o ARM sozinho?</strong><br/>
+              Porque o ARM roda a 667 MHz com FPU NEON/VFPv3 e cache, enquanto os MicroBlaze da Q2.2 rodam a 100 MHz <em>sem FPU</em> (emulação em software no MLP = 223,7 ms). Só quando especializamos os MicroBlaze (Pareto) ou aceleramos F1 (HLS) o multicore supera o ARM (em até 10,14×).
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <strong class="text-[var(--foreground)]">2. Por que cópia local na LMB é melhor que acesso compartilhado?</strong><br/>
+              A LMB tem latência de 1 ciclo e não disputa o crossbar. Em <code class="font-mono">pareto_hls</code>, isso fica óbvio: cópia local fecha em <strong>6,31 ms</strong>, enquanto acesso compartilhado sobe para <strong>8,52 ms</strong> porque o MB0 fica travado esperando o AXI.
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <strong class="text-[var(--foreground)]">3. Como garantem que os resultados de hardware não têm erro numérico?</strong><br/>
+              Compilamos tudo com <code class="font-mono">-ffp-contract=off</code> e mantivemos a ordem exata <code class="font-mono">k=0..11</code> no HLS; no final de cada execução, o ARM compara cada palavra de 32 bits e assinatura (<code class="font-mono">0x000df3fb</code>) contra a execução de referência: <strong>0 erros</strong> em todos os 12 ensaios.
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <strong class="text-[var(--foreground)]">4. Por que o acelerador HLS gastou 32× menos energia mesmo aumentando a potência?</strong><br/>
+              A potência instantânea subiu só +7,4% (1,647 → 1,769 W), mas o tempo caiu 10× (e 35× vs base). Como <code class="font-mono">E = P × T</code>, o ganho de tempo esmaga o leve aumento de potência (359 mJ → 11,2 mJ).
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================== -->
     <!-- TAB 1: ARCHITECTURE -->
     <!-- ================================================================== -->
-    <section id="tab-arch" class="tab-panel space-y-4">
+    <section id="tab-arch" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
